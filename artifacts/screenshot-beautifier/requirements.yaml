@@ -1,0 +1,13 @@
+packages:
+  "framer-motion": "For smooth transitions and micro-interactions in the UI"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes safely"
+  "date-fns": "For formatting filenames on export"
+  "react-dropzone": "For handling drag and drop image uploads elegantly"
+
+images: []
+
+notes:
+  - "The app is 100% frontend and relies on Zustand for state management."
+  - "html-to-image is used to export DOM nodes to PNG."
+  - "PrismJS is used for syntax highlighting in the custom CodeRenderer."

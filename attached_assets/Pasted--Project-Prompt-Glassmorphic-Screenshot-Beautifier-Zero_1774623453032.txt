@@ -1,0 +1,379 @@
+# 🧠 Project Prompt: Glassmorphic Screenshot Beautifier (Zero Backend)
+
+## 🎯 Goal
+
+Build a **frontend-only web app** that transforms raw screenshots into beautiful, shareable, Apple-style visuals with glassmorphism and glowing backgrounds — optimized for developers building a personal brand.
+
+---
+
+## ⚙️ Core Constraints
+
+* 100% frontend (no backend)
+* Deployable on Vercel / Netlify
+* Fast, minimal bundle
+* Works offline (PWA-ready)
+
+---
+
+## 🛠️ Tech Stack
+
+* React (Static build via Vite or Next.js static export)
+* Tailwind CSS v4
+* Zustand (state management)
+* html-to-image (image export)
+* Lucide React (icons)
+
+---
+
+## 🧩 Core Features
+
+### 0. Code Snippet Beautifier (NEW)
+
+* Users can paste or upload code snippets
+* Syntax highlighting support (via Prism.js or Shiki)
+* Auto-detect language or manual selection
+* Beautiful code card rendering with:
+
+  * Line numbers toggle
+  * Window controls (Mac-style dots)
+  * Title bar (filename or language)
+* Themes:
+
+  * Dark (default, matches glow)
+  * Light
+  * Developer favorites (Dracula, Nord, GitHub)
+* Typography optimized for readability (monospace fonts like JetBrains Mono)
+* Padding & layout consistent with image mode
+* Export code snippets as images (same resolution system)
+
+### Rendering Modes
+
+* Toggle between:
+
+  * Image Mode (screenshot upload)
+  * Code Mode (snippet beautifier)
+
+---
+
+### 1. Image Upload
+
+* Drag & drop or file picker
+* Preview instantly
+
+### 2. Glassmorphic Frame
+
+* Rounded container (2xl–3xl)
+* Semi-transparent white background
+* Backdrop blur (heavy)
+* Inner shadow for depth
+
+### 3. Glow Background Engine
+
+* Dark base background (#0a0a0a)
+* Radial / mesh glow layer
+* Adjustable:
+
+  * Color (Amber default)
+  * Intensity
+  * Spread (blur radius)
+
+### 4. Controls Panel
+
+* Padding (Tight / Normal / Spacious)
+* Border radius slider
+* Glow intensity slider
+* Glow color picker
+* Toggle reflection overlay
+
+### 5. Apple-Style Enhancements
+
+* Subtle gradient reflection overlay
+* Optional watermark/tag (bottom-left)
+* Clean typography
+
+### 6. Export System
+
+* Download as PNG
+* Copy to clipboard
+* Multiple resolutions (see below)
+
+---
+
+## 🖼️ Image Export Presets (Platform-Optimized)
+
+Provide categorized export presets tailored for real-world platforms:
+
+### 📺 YouTube
+
+| Label     | Resolution  | Use Case           |
+| --------- | ----------- | ------------------ |
+| Thumbnail | 1280 × 720  | YouTube thumbnails |
+| Banner    | 2560 × 1440 | Channel art        |
+
+### 💼 LinkedIn
+
+| Label  | Resolution  | Use Case      |
+| ------ | ----------- | ------------- |
+| Post   | 1200 × 627  | Feed post     |
+| Square | 1080 × 1080 | Carousel      |
+| Banner | 1584 × 396  | Profile cover |
+
+### 📸 Instagram
+
+| Label    | Resolution  | Use Case       |
+| -------- | ----------- | -------------- |
+| Square   | 1080 × 1080 | Feed           |
+| Portrait | 1080 × 1350 | Max engagement |
+| Story    | 1080 × 1920 | Stories/Reels  |
+
+### 🐦 Twitter / X
+
+| Label     | Resolution  | Use Case       |
+| --------- | ----------- | -------------- |
+| Landscape | 1200 × 675  | Standard post  |
+| Square    | 1080 × 1080 | Thread visuals |
+| Header    | 1500 × 500  | Profile banner |
+
+### 👽 Reddit
+
+| Label | Resolution  | Use Case        |
+| ----- | ----------- | --------------- |
+| Post  | 1200 × 630  | Link/image post |
+| Tall  | 1080 × 1920 | Mobile-first    |
+
+### ✉️ Email / Docs
+
+| Label      | Resolution  | Use Case        |
+| ---------- | ----------- | --------------- |
+| Inline     | 800 × auto  | Email embedding |
+| Attachment | 1920 × 1080 | High quality    |
+
+### 🖥️ Presentation / General
+
+| Label  | Resolution  | Use Case |
+| ------ | ----------- | -------- |
+| HD     | 1920 × 1080 | Slides   |
+| 4K     | 3840 × 2160 | Ultra HD |
+| Retina | 2400 × 1260 | High DPI |
+
+### 🎯 Custom
+
+* User-defined width & height
+* Lock/unlock aspect ratio
+
+---
+
+### Smart Features
+
+* Auto layout adjustment per platform
+* Safe zones (avoid cropping important content)
+* Live preview per selected platform
+* Remember last used preset
+* Batch export in multiple sizes
+
+------|-----------|--------|
+| Standard | 1200 × 630 | Twitter/X preview |
+| Square | 1080 × 1080 | Instagram / LinkedIn |
+| HD | 1920 × 1080 | Presentations |
+| Retina | 2400 × 1260 | High-DPI screens |
+| 4K | 3840 × 2160 | Ultra high quality |
+| Custom | User-defined | Advanced users |
+
+### Export Rules
+
+* Use `html-to-image`
+* Set `pixelRatio` = 2 or 3
+* Maintain aspect ratio
+* Center content automatically
+* Transparent background option (toggle)
+
+---
+
+## 🧪 Component Architecture
+
+### App
+
+* Layout wrapper
+* State provider
+
+### UploadZone
+
+* Handles file input
+
+### PreviewCanvas
+
+* Main render area
+* Uses `ref` for export
+
+### Frame
+
+* Glassmorphic container
+
+### GlowLayer
+
+* Background glow logic
+
+### ControlsPanel
+
+* Sliders + toggles
+
+### ExportPanel
+
+* Download + copy buttons
+
+---
+
+## 🎨 Design System (Apple-Inspired, Light Theme First)
+
+### Core Principles
+
+* Light-first UI (clean whites, soft grays)
+* Generous whitespace and balanced grids
+* Subtle depth (soft shadows, thin borders)
+* Consistent radii (12px–24px)
+* Smooth micro-interactions (150–250ms)
+* Pixel-perfect alignment
+
+### Color Tokens
+
+* Background: #f5f5f7 (Apple-like canvas)
+* Surface: #ffffff
+* Border: rgba(0,0,0,0.08)
+* Text Primary: #1d1d1f
+* Text Secondary: #6e6e73
+* Accent: dynamic (amber default)
+
+### Typography
+
+* System font stack (SF Pro style fallback)
+* Monospace for code: JetBrains Mono / Fira Code
+* Clear hierarchy:
+
+  * Title: text-xl / text-2xl
+  * Body: text-sm / text-base
+
+### Layout
+
+* Max width container with centered content
+* Split layout:
+
+  * Left: Controls Panel
+  * Right: Live Preview Canvas
+* Mobile: stacked layout (preview on top, controls below)
+
+---
+
+## 🧩 Core Features
+
+### Glass Container
+
+```
+rounded-3xl border border-white/20 bg-white/10 backdrop-blur-xl shadow-2xl
+```
+
+### Glow Layer
+
+```
+absolute inset-0 bg-amber-500/20 blur-[120px] rounded-full
+```
+
+### Reflection Overlay
+
+```
+bg-gradient-to-br from-white/10 to-transparent
+```
+
+---
+
+## 🧠 State (Zustand)
+
+```js
+{
+  image: null,
+  padding: "normal",
+  radius: 24,
+  glowColor: "#f59e0b",
+  glowIntensity: 0.2,
+  reflection: true,
+  resolution: "1200x630"
+}
+```
+
+---
+
+## 📥 Export Logic (Pseudo)
+
+```js
+const node = ref.current
+const dataUrl = await toPng(node, {
+  pixelRatio: 3,
+})
+
+download(dataUrl)
+```
+
+---
+
+## 📋 Bonus Features
+
+* Copy to clipboard (Clipboard API)
+* Keyboard shortcuts (Cmd + D to download)
+* Preset themes (Amber, Purple, Blue)
+* URL state sharing
+* LocalStorage persistence
+
+---
+
+## 🚀 Future Enhancements
+
+* Device mockups (MacBook, iPhone frames)
+* Code snippet syntax highlighting
+* Animated gradients
+* Batch export
+
+---
+
+## 🧩 UX Principles
+
+* Feels like a native Apple tool
+* Zero clutter, high clarity
+* Every control has immediate visual feedback
+* Smooth animations (no jank)
+* Accessible contrast and readable typography
+* Fully responsive across devices
+
+---
+
+## 📱 Responsive Behavior
+
+* Desktop: side-by-side layout
+* Tablet: slightly compressed with collapsible controls
+* Mobile:
+
+  * Preview first
+  * Controls in bottom sheet or accordion
+* Touch-friendly sliders and buttons
+
+---
+
+* Zero friction (upload → export in <5 seconds)
+* Minimal UI (Apple-inspired)
+* Smooth transitions
+* Instant feedback
+
+---
+
+## 🏁 Deliverable
+
+A fast, beautiful, installable web app that lets developers:
+
+➡️ Upload a screenshot
+➡️ Beautify it instantly
+➡️ Export in high quality
+➡️ Share on social media
+
+---
+
+## 🔥 One-Line Vision
+
+"Turn boring screenshots into premium, Apple-style visuals in seconds — without leaving your browser."
