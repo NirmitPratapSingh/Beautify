@@ -5,31 +5,21 @@ import { Canvas } from '@/components/beautifier/Canvas';
 import { ExportBar } from '@/components/beautifier/ExportBar';
 import { exportToImage } from '@/lib/export-utils';
 import { useToast } from '@/hooks/use-toast';
-import { useStore, EXPORT_PRESETS } from '@/store/use-store';
+import { useStore, getExportDimensions } from '@/store/use-store';
 
 export default function Editor() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const store = useStore();
 
-  const getExportDimensions = () => {
-    const preset = EXPORT_PRESETS.find(p => p.id === store.exportPresetId);
-    if (!preset || preset.id === 'auto') return undefined;
-    if (preset.id === 'custom') return { width: store.customWidth, height: store.customHeight };
-    if (!preset.height) return undefined;
-    let w = preset.width;
-    let h = preset.height;
-    if (store.orientation === 'portrait') { [w, h] = [Math.min(w, h), Math.max(w, h)]; }
-    else if (store.orientation === 'landscape') { [w, h] = [Math.max(w, h), Math.min(w, h)]; }
-    else if (store.orientation === 'square') { h = w; }
-    return { width: w, height: h };
-  };
+  const dims = () => getExportDimensions(
+    store.exportPresetId, store.orientation, store.customWidth, store.customHeight
+  );
 
   const handleExport = useCallback(async () => {
     if (!canvasRef.current) return;
-    const dims = getExportDimensions();
     try {
-      await exportToImage(canvasRef.current, false, dims ?? null);
+      await exportToImage(canvasRef.current, false, dims());
       toast({ title: 'Downloaded!', description: 'Your image has been saved.' });
     } catch {
       toast({ title: 'Export failed', description: 'Please try again.', variant: 'destructive' });
@@ -38,28 +28,24 @@ export default function Editor() {
 
   const handleCopy = useCallback(async () => {
     if (!canvasRef.current) return;
-    const dims = getExportDimensions();
     try {
-      await exportToImage(canvasRef.current, true, dims ?? null);
+      await exportToImage(canvasRef.current, true, dims());
       toast({ title: 'Copied!', description: 'Image copied to clipboard.' });
     } catch {
       toast({ title: 'Copy failed', description: 'Your browser may not support this.', variant: 'destructive' });
     }
   }, [store, toast]);
 
-  // Keyboard shortcut ⌘D
+  // ⌘D shortcut
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'd') {
-        e.preventDefault();
-        handleExport();
-      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'd') { e.preventDefault(); handleExport(); }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [handleExport]);
 
-  // Paste image from clipboard
+  // Paste from clipboard
   useEffect(() => {
     const handler = async (e: ClipboardEvent) => {
       if (store.mode !== 'image') return;
@@ -77,31 +63,24 @@ export default function Editor() {
   }, [store]);
 
   return (
-    <div className="h-screen flex flex-col bg-[#f7f7f7] overflow-hidden">
+    <div className="h-screen flex flex-col bg-[#f5f5f7] overflow-hidden">
       <Navbar onExport={handleExport} />
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar */}
+      <div className="flex flex-1 min-h-0">
         <Sidebar />
 
-        {/* Main canvas area */}
-        <main className="flex-1 flex flex-col overflow-hidden">
-          {/* Canvas scroll area */}
-          <div className="flex-1 overflow-auto flex items-center justify-center p-8 bg-[#f0f0f2]">
-            <div
-              className="w-full max-w-4xl"
-              style={{
-                maxHeight: store.orientation === 'portrait' ? '80vh' : undefined,
-              }}
-            >
-              <Canvas
-                ref={canvasRef}
-                className="w-full min-h-[300px]"
-              />
+        {/* Canvas area */}
+        <main className="flex-1 flex flex-col min-w-0">
+          {/* Scrollable canvas zone — canvas scales to fit */}
+          <div className="flex-1 overflow-auto flex items-center justify-center p-8 bg-[#eeeef0]"
+            style={{ backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.06) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+          >
+            {/* Canvas scales to fit, preserves aspect ratio */}
+            <div className="w-full" style={{ maxWidth: 900, maxHeight: 'calc(100vh - 160px)' }}>
+              <Canvas ref={canvasRef} className="w-full shadow-2xl shadow-black/20 rounded-[2px]" />
             </div>
           </div>
 
-          {/* Export bar */}
           <ExportBar onExport={handleExport} onCopy={handleCopy} />
         </main>
       </div>
