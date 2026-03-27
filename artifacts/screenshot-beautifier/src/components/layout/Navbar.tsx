@@ -1,128 +1,64 @@
-import { MonitorPlay, Code2, Trash2, Download, Keyboard, Zap } from 'lucide-react';
+import { Image, Code2, Trash2, Zap, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useStore } from '@/store/use-store';
-import { motion } from 'framer-motion';
-import { useEffect } from 'react';
+import { cn } from '@/lib/utils';
+import { useLocation } from 'wouter';
 
 export function Navbar({ onExport }: { onExport: () => void }) {
-  const { mode, setMode, setImage, setCode } = useStore();
-
-  // Paste from clipboard (images)
-  useEffect(() => {
-    const handlePaste = async (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of Array.from(items)) {
-        if (item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (!file) continue;
-          const reader = new FileReader();
-          reader.onload = () => setImage(reader.result as string);
-          reader.readAsDataURL(file);
-          setMode('image');
-          break;
-        }
-      }
-    };
-    window.addEventListener('paste', handlePaste);
-    return () => window.removeEventListener('paste', handlePaste);
-  }, [setImage, setMode]);
+  const { mode, setMode, setImage } = useStore();
+  const [, navigate] = useLocation();
 
   return (
-    <nav className="h-14 border-b border-white/[0.06] bg-[#0a0a0a]/90 backdrop-blur-xl flex items-center justify-between px-5 z-50 shrink-0">
-      {/* Logo */}
-      <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center shadow-lg shadow-violet-500/25">
-          <Zap className="w-4 h-4 text-white" />
+    <header className="h-12 border-b border-gray-100 bg-white/90 backdrop-blur-lg flex items-center px-4 gap-3 shrink-0 sticky top-0 z-40">
+      {/* Logo / back */}
+      <button
+        onClick={() => navigate('/')}
+        className="flex items-center gap-2 mr-2 group"
+        title="Back to home"
+      >
+        <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center shadow-sm">
+          <Zap className="w-3 h-3 text-white" />
         </div>
-        <div className="hidden sm:block">
-          <span className="font-semibold text-white text-sm tracking-tight">Beautify</span>
-          <span className="ml-1.5 text-xs text-zinc-500 font-medium">Screenshot Beautifier</span>
-        </div>
-      </div>
+        <span className="font-semibold text-gray-900 text-sm hidden sm:block tracking-tight">Beautify</span>
+        <ArrowLeft className="w-3.5 h-3.5 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity -ml-1" />
+      </button>
 
-      {/* Mode Toggle */}
-      <div className="flex items-center bg-white/[0.04] p-1 rounded-xl border border-white/[0.06]">
-        {[
-          { value: 'image', label: 'Image', icon: MonitorPlay },
-          { value: 'code', label: 'Code', icon: Code2 },
-        ].map(({ value, label, icon: Icon }) => (
+      {/* Mode toggle */}
+      <div className="flex gap-0.5 bg-gray-100 rounded-lg p-1">
+        {([
+          { id: 'image', label: 'Image', icon: Image },
+          { id: 'code', label: 'Code', icon: Code2 },
+        ] as const).map(({ id, label, icon: Icon }) => (
           <button
-            key={value}
-            onClick={() => setMode(value as 'image' | 'code')}
-            className={`relative px-4 py-1.5 text-sm font-medium rounded-lg transition-colors z-10 ${
-              mode === value ? 'text-white' : 'text-zinc-500 hover:text-zinc-200'
-            }`}
-          >
-            {mode === value && (
-              <motion.div
-                layoutId="mode-pill"
-                className="absolute inset-0 bg-white/10 rounded-lg -z-10"
-                transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
-              />
+            key={id}
+            onClick={() => setMode(id)}
+            className={cn(
+              "flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium transition-all",
+              mode === id
+                ? "bg-white text-gray-900 shadow-sm border border-black/[0.06]"
+                : "text-gray-500 hover:text-gray-700"
             )}
-            <span className="flex items-center gap-1.5">
-              <Icon className="w-3.5 h-3.5" />
-              {label}
-            </span>
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {label}
           </button>
         ))}
       </div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-1.5">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-zinc-500 hover:text-white hover:bg-white/[0.06]"
-              onClick={() => {
-                if (mode === 'image') setImage(null);
-                else setCode('');
-              }}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Clear content</TooltipContent>
-        </Tooltip>
+      <div className="flex-1" />
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-zinc-500 hover:text-white hover:bg-white/[0.06]"
-            >
-              <Keyboard className="w-4 h-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">
-            <div className="space-y-1">
-              <div className="flex gap-3 justify-between">
-                <span className="text-zinc-400">Download</span>
-                <kbd className="font-mono">⌘D</kbd>
-              </div>
-              <div className="flex gap-3 justify-between">
-                <span className="text-zinc-400">Paste image</span>
-                <kbd className="font-mono">⌘V</kbd>
-              </div>
-            </div>
-          </TooltipContent>
-        </Tooltip>
-
-        <div className="w-px h-5 bg-white/[0.08] mx-1" />
-
+      {/* Clear */}
+      {mode === 'image' && (
         <Button
-          onClick={onExport}
-          className="h-8 px-4 bg-white text-black hover:bg-zinc-100 font-semibold text-sm shadow-sm"
+          variant="ghost"
+          size="sm"
+          onClick={() => setImage(null)}
+          className="h-8 px-3 text-xs text-gray-400 hover:text-red-500 hover:bg-red-50 gap-1.5"
         >
-          <Download className="w-3.5 h-3.5 mr-1.5" />
-          Export
+          <Trash2 className="w-3.5 h-3.5" />
+          Clear
         </Button>
-      </div>
-    </nav>
+      )}
+    </header>
   );
 }

@@ -1,334 +1,354 @@
+import { useStore, PRESET_COLORS, BackgroundPreset, CodeTheme, FrameMode, Orientation } from '@/store/use-store';
+import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useStore, Padding, BackgroundType, BackgroundPreset, CodeTheme, PRESET_COLORS } from '@/store/use-store';
-import { ChevronDown, Paintbrush, Square, Code2, Sparkles } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Layers, Palette, Type, Code2, Monitor, AlignJustify,
+  Maximize2, Square, Smartphone, LayoutDashboard,
+} from 'lucide-react';
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
 
-const PRESET_SWATCH: Record<BackgroundPreset, string> = {
-  amber: '#f59e0b',
-  purple: '#a855f7',
-  blue: '#3b82f6',
-  rose: '#f43f5e',
-  emerald: '#10b981',
-  custom: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-};
+const CODE_THEMES: { id: CodeTheme; label: string; preview: string }[] = [
+  { id: 'dark', label: 'VS Code', preview: '#1e1e1e' },
+  { id: 'dracula', label: 'Dracula', preview: '#282a36' },
+  { id: 'nord', label: 'Nord', preview: '#2e3440' },
+  { id: 'github', label: 'GitHub', preview: '#f6f8fa' },
+];
 
-function Section({
-  title,
-  icon: Icon,
-  defaultOpen = true,
-  children,
-}: {
-  title: string;
-  icon: React.ElementType;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
+const LANGUAGES = [
+  'typescript', 'javascript', 'python', 'java', 'go', 'rust',
+  'cpp', 'css', 'html', 'bash', 'json', 'sql', 'kotlin',
+];
+
+const BG_OPTIONS = [
+  { id: 'glow', label: 'Glow' },
+  { id: 'mesh', label: 'Mesh' },
+  { id: 'solid', label: 'Solid' },
+  { id: 'transparent', label: 'None' },
+] as const;
+
+const ORIENTATION_OPTIONS: { id: Orientation; icon: React.FC<any>; label: string; hint: string }[] = [
+  { id: 'landscape', icon: Maximize2, label: 'Landscape', hint: '16:9' },
+  { id: 'portrait', icon: Smartphone, label: 'Portrait', hint: '9:16' },
+  { id: 'square', icon: Square, label: 'Square', hint: '1:1' },
+  { id: 'auto', icon: LayoutDashboard, label: 'Auto', hint: 'Fit' },
+];
+
+const FRAME_MODES: { id: FrameMode; label: string; icon: React.FC<any> }[] = [
+  { id: 'none', label: 'Glass', icon: Layers },
+  { id: 'macbook', label: 'MacBook', icon: Monitor },
+  { id: 'window', label: 'Browser', icon: AlignJustify },
+];
+
+const PRESET_DOTS: { id: BackgroundPreset; color: string }[] = [
+  { id: 'amber', color: PRESET_COLORS.amber },
+  { id: 'purple', color: PRESET_COLORS.purple },
+  { id: 'blue', color: PRESET_COLORS.blue },
+  { id: 'rose', color: PRESET_COLORS.rose },
+  { id: 'emerald', color: PRESET_COLORS.emerald },
+];
+
+function SectionHeader({ icon: Icon, label }: { icon: React.FC<any>; label: string }) {
   return (
-    <div className="border-b border-white/[0.05] last:border-0">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-5 py-3.5 text-zinc-300 hover:text-white hover:bg-white/[0.03] transition-colors"
-      >
-        <div className="flex items-center gap-2.5 font-medium text-sm">
-          <Icon className="w-4 h-4 opacity-60" />
-          {title}
-        </div>
-        <ChevronDown className={cn('w-4 h-4 opacity-40 transition-transform duration-200', open && 'rotate-180')} />
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className="px-5 pb-5 space-y-5">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="flex items-center gap-2 mb-3">
+      <Icon className="w-3.5 h-3.5 text-gray-400" />
+      <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest">{label}</span>
     </div>
   );
 }
 
-function ControlRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <Label className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">{label}</Label>
-      {children}
-    </div>
-  );
-}
-
-function SegmentControl({
+function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
 }: {
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (v: string) => void;
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.06]">
-      {options.map((opt) => (
+    <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+      {options.map((o) => (
         <button
-          key={opt.value}
-          onClick={() => onChange(opt.value)}
+          key={o.id}
+          onClick={() => onChange(o.id)}
           className={cn(
-            'flex-1 py-1.5 text-xs font-medium rounded-md capitalize transition-all',
-            value === opt.value
-              ? 'bg-white/10 text-white shadow-sm'
-              : 'text-zinc-500 hover:text-zinc-300'
+            "flex-1 h-7 text-xs font-medium rounded-md transition-all",
+            value === o.id
+              ? "bg-white text-gray-900 shadow-sm border border-black/[0.06]"
+              : "text-gray-500 hover:text-gray-700"
           )}
         >
-          {opt.label}
+          {o.label}
         </button>
       ))}
     </div>
   );
 }
 
-function SliderRow({ label, value, min, max, format: fmt, onChange }: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  format?: (v: number) => string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div className="space-y-2.5">
-      <div className="flex justify-between items-center">
-        <Label className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">{label}</Label>
-        <span className="text-xs text-zinc-400 font-mono tabular-nums">{fmt ? fmt(value) : value}</span>
-      </div>
-      <Slider
-        value={[value]}
-        min={min}
-        max={max}
-        step={1}
-        onValueChange={([v]) => onChange(v)}
-        className="[&_[role=slider]]:h-4 [&_[role=slider]]:w-4 [&_[role=slider]]:border-2"
-      />
-    </div>
-  );
-}
-
-function ToggleRow({ label, id, checked, onChange }: {
-  label: string;
-  id: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <Label className="text-sm text-zinc-400 cursor-pointer" htmlFor={id}>{label}</Label>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-    </div>
-  );
-}
-
 export function Sidebar() {
   const store = useStore();
+  const [customColor, setCustomColor] = useState(store.glowColor);
 
   return (
-    <aside className="w-72 xl:w-80 border-r border-white/[0.05] bg-[#0d0d0d] flex-shrink-0 overflow-y-auto"
-      style={{ height: 'calc(100vh - 4rem)' }}
-    >
-      {/* Background Section */}
-      <Section title="Background" icon={Paintbrush} defaultOpen>
-        <ControlRow label="Type">
-          <SegmentControl
-            options={[
-              { value: 'glow', label: 'Glow' },
-              { value: 'mesh', label: 'Mesh' },
-              { value: 'solid', label: 'Solid' },
-              { value: 'transparent', label: 'None' },
-            ]}
-            value={store.background}
-            onChange={(v) => store.setBackground(v as BackgroundType)}
-          />
-        </ControlRow>
+    <aside className="w-[264px] bg-white border-r border-gray-100 flex flex-col overflow-y-auto shrink-0">
+      <div className="flex-1 p-4 space-y-6">
 
-        {store.background !== 'transparent' && (
-          <ControlRow label="Color">
-            <div className="flex flex-wrap gap-2.5">
-              {(Object.keys(PRESET_SWATCH) as BackgroundPreset[]).map((preset) => (
-                <button
-                  key={preset}
-                  onClick={() => store.setBackgroundPreset(preset)}
-                  title={preset}
+        {/* Orientation */}
+        <div>
+          <SectionHeader icon={Maximize2} label="Orientation" />
+          <div className="grid grid-cols-4 gap-1.5">
+            {ORIENTATION_OPTIONS.map(({ id, icon: Icon, label, hint }) => (
+              <button
+                key={id}
+                onClick={() => store.setOrientation(id)}
+                className={cn(
+                  "flex flex-col items-center gap-1 py-2.5 rounded-xl text-xs font-medium border transition-all",
+                  store.orientation === id
+                    ? "bg-blue-50 border-blue-200 text-blue-600 shadow-sm"
+                    : "bg-gray-50 border-transparent text-gray-500 hover:border-gray-200 hover:text-gray-700"
+                )}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="text-[9px] font-semibold leading-none">{label}</span>
+                <span className="text-[8px] text-gray-400 leading-none">{hint}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Frame */}
+        <div>
+          <SectionHeader icon={Layers} label="Frame" />
+          <div className="flex gap-1.5">
+            {FRAME_MODES.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => store.setFrameMode(id)}
+                className={cn(
+                  "flex-1 flex flex-col items-center gap-1.5 py-2.5 rounded-xl text-xs border transition-all font-medium",
+                  store.frameMode === id
+                    ? "bg-blue-50 border-blue-200 text-blue-600 shadow-sm"
+                    : "bg-gray-50 border-transparent text-gray-500 hover:border-gray-200 hover:text-gray-700"
+                )}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="text-[9px] font-semibold">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Background */}
+        <div>
+          <SectionHeader icon={Palette} label="Background" />
+          <SegmentedControl
+            options={BG_OPTIONS as any}
+            value={store.background}
+            onChange={(v) => store.setBackground(v as any)}
+          />
+          {store.background !== 'transparent' && (
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center gap-2">
+                {PRESET_DOTS.map(({ id, color }) => (
+                  <button
+                    key={id}
+                    onClick={() => store.setBackgroundPreset(id)}
+                    className={cn(
+                      "w-7 h-7 rounded-full border-2 transition-all flex-shrink-0",
+                      store.backgroundPreset === id
+                        ? "border-gray-800 scale-110 shadow-sm"
+                        : "border-transparent hover:scale-105"
+                    )}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+                <label
                   className={cn(
-                    'w-9 h-9 rounded-full border-2 transition-all duration-200',
-                    store.backgroundPreset === preset
-                      ? 'border-white scale-110 shadow-lg shadow-black/30'
-                      : 'border-transparent hover:scale-105 hover:border-white/30'
+                    "w-7 h-7 rounded-full border-2 cursor-pointer overflow-hidden transition-all relative flex-shrink-0",
+                    store.backgroundPreset === 'custom'
+                      ? "border-gray-800 scale-110 shadow-sm"
+                      : "border-dashed border-gray-300 hover:scale-105"
                   )}
-                  style={
-                    preset === 'custom'
-                      ? { background: PRESET_SWATCH.custom }
-                      : { backgroundColor: PRESET_SWATCH[preset] }
-                  }
-                />
-              ))}
+                  title="Custom color"
+                >
+                  <input
+                    type="color"
+                    value={customColor}
+                    onChange={(e) => {
+                      setCustomColor(e.target.value);
+                      store.setGlowColor(e.target.value);
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  <div className="w-full h-full" style={{ backgroundColor: customColor }} />
+                </label>
+              </div>
+
+              {store.background === 'glow' && (
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[11px] text-gray-500 font-medium">Intensity</span>
+                      <span className="text-[11px] text-gray-400 font-mono">{Math.round(store.glowIntensity * 100)}%</span>
+                    </div>
+                    <Slider
+                      value={[store.glowIntensity * 100]}
+                      onValueChange={([v]) => store.setGlowIntensity(v / 100)}
+                      min={10} max={100} step={1}
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[11px] text-gray-500 font-medium">Spread</span>
+                      <span className="text-[11px] text-gray-400 font-mono">{store.glowSpread}px</span>
+                    </div>
+                    <Slider
+                      value={[store.glowSpread]}
+                      onValueChange={([v]) => store.setGlowSpread(v)}
+                      min={40} max={220} step={1}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-            {store.backgroundPreset === 'custom' && (
-              <div className="flex gap-2 items-center mt-1">
-                <input
-                  type="color"
-                  value={store.glowColor}
-                  onChange={(e) => store.setGlowColor(e.target.value)}
-                  className="w-9 h-9 rounded cursor-pointer border-0 bg-transparent p-0.5 shrink-0"
-                />
-                <Input
-                  value={store.glowColor}
-                  onChange={(e) => store.setGlowColor(e.target.value)}
-                  className="h-9 text-xs bg-white/5 border-white/10 font-mono"
+          )}
+        </div>
+
+        {/* Frame appearance (not for macbook) */}
+        {store.frameMode !== 'macbook' && (
+          <div>
+            <SectionHeader icon={Layers} label="Appearance" />
+            <div className="space-y-3">
+              <div>
+                <span className="text-[11px] text-gray-500 font-medium block mb-1.5">Padding</span>
+                <SegmentedControl
+                  options={[
+                    { id: 'tight', label: 'Tight' },
+                    { id: 'normal', label: 'Normal' },
+                    { id: 'spacious', label: 'Spacious' },
+                  ]}
+                  value={store.padding}
+                  onChange={(v) => store.setPadding(v as any)}
                 />
               </div>
-            )}
-          </ControlRow>
-        )}
-
-        {store.background === 'glow' && (
-          <>
-            <SliderRow
-              label="Intensity"
-              value={Math.round(store.glowIntensity * 100)}
-              min={0}
-              max={100}
-              format={(v) => `${v}%`}
-              onChange={(v) => store.setGlowIntensity(v / 100)}
-            />
-            <SliderRow
-              label="Spread"
-              value={store.glowSpread}
-              min={20}
-              max={250}
-              format={(v) => `${v}px`}
-              onChange={store.setGlowSpread}
-            />
-          </>
-        )}
-      </Section>
-
-      {/* Frame Section */}
-      <Section title="Frame" icon={Square} defaultOpen>
-        <ControlRow label="Padding">
-          <SegmentControl
-            options={[
-              { value: 'tight', label: 'Tight' },
-              { value: 'normal', label: 'Normal' },
-              { value: 'spacious', label: 'Spacious' },
-            ]}
-            value={store.padding}
-            onChange={(v) => store.setPadding(v as Padding)}
-          />
-        </ControlRow>
-
-        <SliderRow
-          label="Corner Radius"
-          value={store.borderRadius}
-          min={0}
-          max={48}
-          format={(v) => `${v}px`}
-          onChange={store.setBorderRadius}
-        />
-
-        <ToggleRow
-          label="Glass Reflection"
-          id="reflection-toggle"
-          checked={store.reflection}
-          onChange={store.setReflection}
-        />
-      </Section>
-
-      {/* Code Settings — only shown in code mode */}
-      {store.mode === 'code' && (
-        <Section title="Code" icon={Code2} defaultOpen>
-          <ControlRow label="Theme">
-            <Select value={store.codeTheme} onValueChange={(v) => store.setCodeTheme(v as CodeTheme)}>
-              <SelectTrigger className="w-full bg-white/[0.04] border-white/[0.08] h-9 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="dark">VS Code Dark</SelectItem>
-                <SelectItem value="dracula">Dracula</SelectItem>
-                <SelectItem value="nord">Nord</SelectItem>
-                <SelectItem value="github">GitHub Light</SelectItem>
-              </SelectContent>
-            </Select>
-          </ControlRow>
-
-          <ControlRow label="Language">
-            <Select value={store.language} onValueChange={store.setLanguage}>
-              <SelectTrigger className="w-full bg-white/[0.04] border-white/[0.08] h-9 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="javascript">JavaScript</SelectItem>
-                <SelectItem value="typescript">TypeScript</SelectItem>
-                <SelectItem value="jsx">JSX</SelectItem>
-                <SelectItem value="tsx">TSX</SelectItem>
-                <SelectItem value="python">Python</SelectItem>
-                <SelectItem value="rust">Rust</SelectItem>
-                <SelectItem value="go">Go</SelectItem>
-                <SelectItem value="html">HTML</SelectItem>
-                <SelectItem value="css">CSS</SelectItem>
-                <SelectItem value="json">JSON</SelectItem>
-                <SelectItem value="bash">Bash / Shell</SelectItem>
-                <SelectItem value="sql">SQL</SelectItem>
-                <SelectItem value="yaml">YAML</SelectItem>
-              </SelectContent>
-            </Select>
-          </ControlRow>
-
-          <ControlRow label="Title">
-            <Input
-              value={store.titleBar}
-              onChange={(e) => store.setTitleBar(e.target.value)}
-              className="h-9 bg-white/[0.04] border-white/[0.08] text-sm placeholder:text-zinc-600"
-              placeholder="e.g. index.tsx"
-            />
-          </ControlRow>
-
-          <div className="space-y-3">
-            <ToggleRow label="Line Numbers" id="line-numbers" checked={store.lineNumbers} onChange={store.setLineNumbers} />
-            <ToggleRow label="Window Controls" id="window-controls" checked={store.windowControls} onChange={store.setWindowControls} />
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] text-gray-500 font-medium">Corner Radius</span>
+                  <span className="text-[11px] text-gray-400 font-mono">{store.borderRadius}px</span>
+                </div>
+                <Slider
+                  value={[store.borderRadius]}
+                  onValueChange={([v]) => store.setBorderRadius(v)}
+                  min={0} max={40} step={1}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="reflection-switch" className="text-[11px] text-gray-500 font-medium cursor-pointer">
+                  Glass Reflection
+                </Label>
+                <Switch
+                  id="reflection-switch"
+                  checked={store.reflection}
+                  onCheckedChange={store.setReflection}
+                />
+              </div>
+            </div>
           </div>
-        </Section>
-      )}
+        )}
 
-      {/* Watermark Section */}
-      <Section title="Watermark" icon={Sparkles} defaultOpen={false}>
-        <ToggleRow label="Show Watermark" id="watermark-toggle" checked={store.watermark} onChange={store.setWatermark} />
-        <AnimatePresence>
-          {store.watermark && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden"
-            >
-              <Input
+        {/* Code options */}
+        {store.mode === 'code' && (
+          <div>
+            <SectionHeader icon={Code2} label="Code" />
+            <div className="space-y-3">
+              <div>
+                <span className="text-[11px] text-gray-500 font-medium block mb-1.5">Language</span>
+                <select
+                  value={store.language}
+                  onChange={(e) => store.setLanguage(e.target.value)}
+                  className="w-full h-8 px-2.5 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-300 transition-all capitalize"
+                >
+                  {LANGUAGES.map((l) => (
+                    <option key={l} value={l}>{l}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <span className="text-[11px] text-gray-500 font-medium block mb-1.5">Theme</span>
+                <div className="flex gap-1.5">
+                  {CODE_THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => store.setCodeTheme(t.id)}
+                      className={cn(
+                        "flex-1 py-2 rounded-lg border text-[9px] font-semibold transition-all",
+                        store.codeTheme === t.id
+                          ? "border-blue-400 ring-1 ring-blue-400/30"
+                          : "border-gray-200 hover:border-gray-300"
+                      )}
+                      style={{ background: t.preview, color: t.id === 'github' ? '#24292f' : '#e4e4e4' }}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="text-[11px] text-gray-500 font-medium block mb-1.5">Window Title</span>
+                <input
+                  type="text"
+                  value={store.titleBar}
+                  onChange={(e) => store.setTitleBar(e.target.value)}
+                  placeholder="filename.ts"
+                  className="w-full h-8 px-2.5 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-300"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="linenos-switch" className="text-[11px] text-gray-500 font-medium cursor-pointer">
+                    Line Numbers
+                  </Label>
+                  <Switch id="linenos-switch" checked={store.lineNumbers} onCheckedChange={store.setLineNumbers} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="wc-switch" className="text-[11px] text-gray-500 font-medium cursor-pointer">
+                    Window Controls
+                  </Label>
+                  <Switch id="wc-switch" checked={store.windowControls} onCheckedChange={store.setWindowControls} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Watermark */}
+        <div>
+          <SectionHeader icon={Type} label="Watermark" />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="watermark-switch" className="text-[11px] text-gray-500 font-medium cursor-pointer">
+                Show Watermark
+              </Label>
+              <Switch id="watermark-switch" checked={store.watermark} onCheckedChange={store.setWatermark} />
+            </div>
+            {store.watermark && (
+              <input
+                type="text"
                 value={store.watermarkText}
                 onChange={(e) => store.setWatermarkText(e.target.value)}
-                className="h-9 bg-white/[0.04] border-white/[0.08] text-sm"
                 placeholder="@yourhandle"
+                className="w-full h-8 px-2.5 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-300"
               />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </Section>
+            )}
+          </div>
+        </div>
+
+      </div>
     </aside>
   );
 }

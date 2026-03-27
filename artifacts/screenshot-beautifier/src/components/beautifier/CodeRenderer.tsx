@@ -177,9 +177,18 @@ export function CodeRenderer() {
         </div>
       )}
 
-      {/* Code area */}
-      <div className="flex-1 overflow-auto relative" style={{ fontFamily: "'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace", fontSize: '13px', lineHeight: '1.7' }}>
-        <div className="flex min-h-full">
+      {/* Code area — portrait orientation renders fully, no scroll */}
+      <div
+        className="flex-1 relative"
+        style={{
+          fontFamily: "'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace",
+          fontSize: '13px',
+          lineHeight: '1.7',
+          overflowY: store.orientation === 'portrait' ? 'visible' : 'auto',
+          overflowX: store.orientation === 'portrait' ? 'visible' : 'auto',
+        }}
+      >
+        <div className={store.orientation === 'portrait' ? 'flex w-full' : 'flex min-h-full'}>
           {/* Line numbers */}
           {store.lineNumbers && (
             <div
