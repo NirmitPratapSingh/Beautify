@@ -11,12 +11,21 @@ export async function exportToImage(
   copyToClipboard = false,
   targetDimensions: ExportDimensions | null = null
 ) {
-  // Wait for any layout shifts / repaints
-  await new Promise(r => setTimeout(r, 80));
+  // Let the DOM settle
+  await new Promise(r => setTimeout(r, 120));
+
+  // Compute pixelRatio so output matches target dimensions exactly.
+  // Since the canvas element already has the correct CSS aspect-ratio,
+  // scaling by width ratio gives exactly targetDimensions pixels.
+  const rect = element.getBoundingClientRect();
+  const pixelRatio = targetDimensions
+    ? targetDimensions.width / rect.width
+    : 3; // 3× for "auto" = crisp high-res
 
   const options: Parameters<typeof toPng>[1] = {
-    pixelRatio: 3,
+    pixelRatio: Math.max(pixelRatio, 1),
     skipFonts: false,
+    cacheBust: true,
     filter: (node) => {
       if (node instanceof Element) {
         return !node.classList?.contains('hide-on-export');
@@ -25,23 +34,11 @@ export async function exportToImage(
     },
   };
 
-  if (targetDimensions) {
-    options.width = targetDimensions.width;
-    options.height = targetDimensions.height;
-    options.style = {
-      width: `${targetDimensions.width}px`,
-      height: `${targetDimensions.height}px`,
-    };
-    options.pixelRatio = 2;
-  }
-
   try {
     if (copyToClipboard) {
       const blob = await toBlob(element, options);
       if (!blob) throw new Error('Failed to generate blob');
-      await navigator.clipboard.write([
-        new ClipboardItem({ 'image/png': blob })
-      ]);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       return true;
     } else {
       const dataUrl = await toPng(element, options);

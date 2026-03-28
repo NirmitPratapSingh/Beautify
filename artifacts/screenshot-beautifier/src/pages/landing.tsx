@@ -16,8 +16,8 @@ const FEATURES = [
   },
   {
     icon: Monitor,
-    title: "MacBook Mockup",
-    desc: "Show your content inside a stunning MacBook or browser window frame — with beautiful wallpapers behind it.",
+    title: "Browser Frame",
+    desc: "Wrap your screenshot in a sleek browser window frame with traffic-light controls and address bar.",
   },
   {
     icon: Layers,

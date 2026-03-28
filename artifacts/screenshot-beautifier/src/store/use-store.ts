@@ -5,7 +5,7 @@ export type Padding = 'tight' | 'normal' | 'spacious';
 export type CodeTheme = 'dark' | 'dracula' | 'nord' | 'github';
 export type BackgroundType = 'gradient' | 'solid' | 'mesh' | 'transparent';
 export type Orientation = 'landscape' | 'portrait' | 'square' | 'auto';
-export type FrameMode = 'none' | 'macbook' | 'window';
+export type FrameMode = 'none' | 'window';
 
 export interface GradientPreset {
   id: string;
@@ -187,7 +187,7 @@ export const useStore = create<BeautifierState>((set) => ({
   background: 'gradient',
   setBackground: (background) => set({ background }),
 
-  gradientPresetId: 'slate',
+  gradientPresetId: 'cosmic',
   setGradientPresetId: (gradientPresetId) => set({ gradientPresetId }),
 
   customGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
