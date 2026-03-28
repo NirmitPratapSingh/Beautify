@@ -1,33 +1,26 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { useStore, EXPORT_PRESETS, getExportDimensions, getCanvasAspectRatio } from "@/store/use-store";
-import { Copy, Download } from "lucide-react";
+import { useStore, EXPORT_PRESETS, getExportDimensions } from "@/store/use-store";
+import { Copy, Download, CheckCheck, Loader2 } from "lucide-react";
+import { useState } from "react";
 
 interface ExportBarProps {
-  onExport: () => void;
-  onCopy: () => void;
+  onExport: () => Promise<void> | void;
+  onCopy: () => Promise<void> | void;
 }
 
-function AspectBox({ w, h, label }: { w: number; h: number; label?: string }) {
+function AspectBox({ w, h }: { w: number; h: number }) {
   const ratio = w / h;
-  const maxW = 40, maxH = 32;
+  const maxW = 36, maxH = 28;
   let bw: number, bh: number;
   if (ratio > maxW / maxH) { bw = maxW; bh = Math.round(maxW / ratio); }
   else { bh = maxH; bw = Math.round(maxH * ratio); }
-
-  const isLandscape = ratio > 1.05;
-  const isPortrait = ratio < 0.95;
-  const color = isLandscape ? 'from-blue-200 to-blue-300' : isPortrait ? 'from-violet-200 to-violet-300' : 'from-teal-200 to-teal-300';
-
+  const color = ratio > 1.05 ? 'from-blue-200 to-blue-300' : ratio < 0.95 ? 'from-violet-200 to-violet-300' : 'from-teal-200 to-teal-300';
   return (
-    <div className="flex items-center gap-2">
-      <div className={`rounded bg-gradient-to-br ${color} border border-black/10 flex items-center justify-center flex-shrink-0`} style={{ width: bw, height: bh }}>
-        <span className="text-[7px] font-mono text-gray-600 leading-none select-none">
-          {ratio >= 0.99 && ratio <= 1.01 ? '1:1' : ratio > 1 ? `${ratio.toFixed(1)}:1` : `1:${(1/ratio).toFixed(1)}`}
-        </span>
-      </div>
-      {label && <span className="text-[10px] text-gray-400 font-mono">{w}×{h}</span>}
-    </div>
+    <div
+      className={`rounded bg-gradient-to-br ${color} border border-black/10 flex-shrink-0`}
+      style={{ width: bw, height: bh }}
+    />
   );
 }
 
@@ -45,11 +38,37 @@ export function ExportBar({ onExport, onCopy }: ExportBarProps) {
   const groups = groupPresets();
   const dims = getExportDimensions(store.exportPresetId, store.orientation, store.customWidth, store.customHeight);
 
+  const [downloading, setDownloading] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleDownload = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try { await onExport(); } finally { setDownloading(false); }
+  };
+
+  const handleCopy = async () => {
+    if (copying) return;
+    setCopying(true);
+    try {
+      await onCopy();
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } finally { setCopying(false); }
+  };
+
+  // Estimated output size
+  const outputLabel = dims
+    ? `${dims.width} × ${dims.height} px`
+    : '3× super-res';
+
   return (
-    <div className="h-14 border-t border-gray-100 bg-white/95 backdrop-blur flex items-center gap-3 px-4 shrink-0">
-      {/* Size selector */}
+    <div className="h-14 border-t border-gray-100 bg-white/95 backdrop-blur-sm flex items-center gap-3 px-4 shrink-0">
+      {/* Left: size selector + output info */}
       <div className="flex items-center gap-2.5 flex-1 min-w-0">
-        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider shrink-0">Export</span>
+        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest shrink-0">Export</span>
+
         <Select value={store.exportPresetId} onValueChange={store.setExportPresetId}>
           <SelectTrigger className="h-8 min-w-[180px] max-w-[220px] border-gray-200 text-xs bg-gray-50 rounded-lg">
             <SelectValue placeholder="Select size…" />
@@ -62,10 +81,15 @@ export function ExportBar({ onExport, onCopy }: ExportBarProps) {
                   const d = p.height ? getExportDimensions(p.id, store.orientation, store.customWidth, store.customHeight) : null;
                   return (
                     <SelectItem key={p.id} value={p.id} className="text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        {d ? <AspectBox w={d.width} h={d.height} /> : <div className="w-10 h-8 rounded bg-gray-100 border border-gray-200 flex items-center justify-center"><span className="text-[7px] text-gray-400">Auto</span></div>}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {d
+                          ? <AspectBox w={d.width} h={d.height} />
+                          : <div className="w-9 h-7 rounded bg-gray-100 border border-gray-200 flex items-center justify-center flex-shrink-0">
+                              <span className="text-[7px] text-gray-400">Auto</span>
+                            </div>
+                        }
                         <span>{p.label}</span>
-                        {d && <span className="text-gray-400 font-mono text-[10px] ml-auto pl-4">{d.width}×{d.height}</span>}
+                        {d && <span className="text-gray-400 font-mono text-[10px] ml-auto pl-3">{d.width}×{d.height}</span>}
                       </div>
                     </SelectItem>
                   );
@@ -89,29 +113,49 @@ export function ExportBar({ onExport, onCopy }: ExportBarProps) {
           </div>
         )}
 
-        {/* Live aspect ratio preview */}
-        {dims && (
-          <div className="flex items-center ml-1">
-            <AspectBox w={dims.width} h={dims.height} label={`${dims.width}×${dims.height}`} />
-          </div>
-        )}
+        {/* Output size pill */}
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-200">
+          <div className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0" />
+          <span className="text-[10px] text-gray-500 font-mono whitespace-nowrap">{outputLabel}</span>
+        </div>
       </div>
 
-      {/* Keyboard shortcut */}
-      <div className="hidden lg:flex items-center gap-1 text-[10px] text-gray-400">
-        <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-200 rounded text-[10px] font-mono">⌘D</kbd>
-        <span>download</span>
+      {/* Right: keyboard hint + buttons */}
+      <div className="flex items-center gap-2">
+        <div className="hidden xl:flex items-center gap-1 text-[10px] text-gray-400">
+          <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-200 rounded text-[9px] font-mono">⌘D</kbd>
+          <span>download</span>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleCopy}
+          disabled={copying}
+          className="h-8 px-3 text-xs gap-1.5 border-gray-200 text-gray-700 hover:bg-gray-50 min-w-[72px]"
+        >
+          {copying ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : copied ? (
+            <><CheckCheck className="w-3.5 h-3.5 text-green-500" /> Copied!</>
+          ) : (
+            <><Copy className="w-3.5 h-3.5" /> Copy</>
+          )}
+        </Button>
+
+        <Button
+          size="sm"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="h-8 px-4 text-xs gap-1.5 bg-gray-900 hover:bg-gray-700 text-white font-semibold rounded-lg min-w-[130px]"
+        >
+          {downloading ? (
+            <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Exporting…</>
+          ) : (
+            <><Download className="w-3.5 h-3.5" /> Download PNG</>
+          )}
+        </Button>
       </div>
-
-      <Button variant="outline" size="sm" onClick={onCopy}
-        className="h-8 px-3 text-xs gap-1.5 border-gray-200 text-gray-700 hover:bg-gray-50">
-        <Copy className="w-3.5 h-3.5" /> Copy
-      </Button>
-
-      <Button size="sm" onClick={onExport}
-        className="h-8 px-4 text-xs gap-1.5 bg-gray-900 hover:bg-gray-700 text-white font-semibold rounded-lg">
-        <Download className="w-3.5 h-3.5" /> Download PNG
-      </Button>
     </div>
   );
 }

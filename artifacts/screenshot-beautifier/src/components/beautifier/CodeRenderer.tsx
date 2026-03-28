@@ -182,7 +182,7 @@ export function CodeRenderer() {
         className="flex-1 relative overflow-auto"
         style={{
           fontFamily: "'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace",
-          fontSize: '13px',
+          fontSize: store.codeFontSize === 'small' ? '11px' : store.codeFontSize === 'large' ? '16px' : '13px',
           lineHeight: '1.7',
         }}
       >
